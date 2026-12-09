@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* Custom scrollbar for dark developer workbench */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b101b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #232d42;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #33415c;
+}
+
+/* CodeMirror AI Error/Warning Line Highlighting */
+.cm-editor {
+  height: 100%;
+  background-color: #0b101b !important;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.cm-editor .cm-gutters {
+  background-color: #0e1422 !important;
+  border-right: 1px solid #1e293b !important;
+  color: #64748b !important;
+  min-width: 52px;
+}
+
+.cm-editor .cm-activeLineGutter {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  color: #c7d2fe !important;
+}
+
+.cm-editor .cm-activeLine {
+  background-color: rgba(30, 41, 59, 0.45) !important;
+}
+
+.cm-ai-line-error {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  box-shadow: inset 3px 0 0 0 #ef4444;
+}
+
+.cm-ai-line-warning {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  box-shadow: inset 3px 0 0 0 #f59e0b;
+}
+
+.cm-ai-line-info {
+  background-color: rgba(56, 189, 248, 0.13) !important;
+  box-shadow: inset 3px 0 0 0 #38bdf8;
+}
+
+.cm-ai-line-focused {
+  background-color: rgba(99, 102, 241, 0.24) !important;
+  box-shadow: inset 3px 0 0 0 #818cf8;
+}
