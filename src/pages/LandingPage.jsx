@@ -47,7 +47,7 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     title: 'Security & Quality Audit',
-    desc: 'Instant CWE-mapped vulnerability scan, 0–100 security & quality scores, and maintainability recommendations.',
+    desc: 'AI-assisted CWE-mapped vulnerability review, 0–100 security & quality scores, and maintainability recommendations.',
     accent: 'from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-400',
     to: '/debugger',
   },
@@ -62,27 +62,27 @@ const FEATURES = [
 
 export function LandingPage() {
   return (
-    <div className="relative overflow-hidden">
+    <div className="premium-landing relative overflow-hidden">
       {/* Ambient background gradients */}
       <div className="pointer-events-none absolute inset-x-0 -top-40 h-[520px] bg-gradient-to-br from-indigo-600/20 via-purple-600/15 to-cyan-500/20 blur-3xl dark:opacity-100 opacity-60" />
 
       {/* Hero Section */}
-      <section className="relative max-w-[1440px] mx-auto px-4 sm:px-6 pt-14 pb-20 lg:pt-20 lg:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <section className="premium-hero relative max-w-[1440px] mx-auto px-4 sm:px-6 pt-14 pb-20 lg:pt-20 lg:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-6 space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300 backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Powered by Google Gemini • English &amp; हिन्दी</span>
+            <span>AI developer workspace • English &amp; हिन्दी</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1]">
-            Write Better Code.{' '}
+            From error to clarity.{' '}
             <span className="bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 bg-clip-text text-transparent">
-              Build Without Bugs.
+              Code with confidence.
             </span>
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
-            Your bilingual AI coding companion for Java, Python, and JavaScript. Debug source code or error screenshots, get crystal-clear Hindi &amp; English explanations, audit security, and generate unit tests in seconds.
+            Your bilingual AI coding companion for Java, Python, and JavaScript. Debug source code or error screenshots, get crystal-clear Hindi &amp; English explanations, review security, and generate unit test suggestions.
           </p>
 
           <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -126,18 +126,18 @@ export function LandingPage() {
 
         {/* Hero Glass Preview Card */}
         <div className="lg:col-span-6">
-          <div className="animate-float-slow rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white/80 dark:bg-[#0b1120]/90 backdrop-blur-xl shadow-2xl shadow-indigo-950/30 overflow-hidden">
+          <div className="premium-preview rounded-2xl border border-slate-200/90 dark:border-slate-800/90 bg-white/80 dark:bg-[#0b1120]/90 backdrop-blur-xl shadow-2xl shadow-indigo-950/30 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-[#0f172a]/90">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-rose-500/80" />
                 <span className="w-3 h-3 rounded-full bg-amber-500/80" />
                 <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
                 <span className="ml-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-                  UserRepository.java — CodeSaathi AI Review
+                  UserRepository.java — Example review
                 </span>
               </div>
               <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
-                Gemini Live
+                Illustrative preview
               </span>
             </div>
 
@@ -181,7 +181,7 @@ export function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="max-w-[1440px] mx-auto px-4 sm:px-6 py-16 border-t border-slate-200/80 dark:border-slate-800/80">
+      <section id="features" className="premium-features max-w-[1440px] mx-auto px-4 sm:px-6 py-16 border-t border-slate-200/80 dark:border-slate-800/80">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-cyan-400">
             Platform Capabilities

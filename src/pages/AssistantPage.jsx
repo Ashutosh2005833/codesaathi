@@ -45,6 +45,7 @@ export function AssistantPage() {
   const [error, setError] = useState('');
   const [copiedIdx, setCopiedIdx] = useState(null);
 
+  const sentImageUrls = useRef(new Set());
   const fileInputRef = useRef(null);
   const endRef = useRef(null);
 
@@ -79,11 +80,13 @@ export function AssistantPage() {
 
   useEffect(() => {
     return () => {
-      if (attachmentPreview) URL.revokeObjectURL(attachmentPreview);
+      if (attachmentPreview && !sentImageUrls.current.has(attachmentPreview)) URL.revokeObjectURL(attachmentPreview);
     };
   }, [attachmentPreview]);
+  useEffect(() => () => { for (const url of sentImageUrls.current) URL.revokeObjectURL(url); sentImageUrls.current.clear(); }, []);
 
   const handleSelectConversation = async (id) => {
+    if (sending) return;
     setError('');
     try {
       const data = await fetchAssistantConversation(id);
@@ -107,6 +110,7 @@ export function AssistantPage() {
 
   const handleDeleteConversation = async (e, id) => {
     e.stopPropagation();
+    if (sending) return;
     try {
       await deleteAssistantConversation(id);
       setConversations((prev) => prev.filter((c) => c.id !== id));
@@ -119,6 +123,9 @@ export function AssistantPage() {
   };
 
   const handleNewChat = () => {
+    if (sending) return;
+    for (const url of sentImageUrls.current) URL.revokeObjectURL(url);
+    sentImageUrls.current.clear();
     setConversationId(null);
     setMessages([]);
     setInput('');
@@ -158,7 +165,7 @@ export function AssistantPage() {
       imageUrl: attachmentPreview || null,
     };
 
-    const historyForApi = messages.map((m) => ({
+    const historyForApi = messages.slice(-10).map((m) => ({
       role: m.role,
       content: m.role === 'user' ? m.text : m.reply?.english || '',
     }));
@@ -167,6 +174,7 @@ export function AssistantPage() {
     setInput('');
 
     const fileToSend = attachment;
+    if (attachmentPreview) sentImageUrls.current.add(attachmentPreview);
     setAttachment(null);
     setAttachmentPreview('');
 
@@ -186,6 +194,9 @@ export function AssistantPage() {
 
       setMessages((prev) => [...prev, { role: 'assistant', reply: data.reply }]);
     } catch (err) {
+      setMessages((prev) => prev.slice(0, -1));
+      setInput(text);
+      if (fileToSend) { setAttachment(fileToSend); setAttachmentPreview(userEntry.imageUrl || ''); }
       setError(err?.message || 'Assistant could not respond.');
     } finally {
       setSending(false);
@@ -212,11 +223,13 @@ export function AssistantPage() {
 
   return (
     <div className="max-w-[1440px] w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="lg:col-span-12 workspace-notice rounded-xl">Do not share API keys or private data. Chat messages and uploaded images are sent to Gemini. Signed-in conversations are stored locally in SQLite.</div>
       {/* Sidebar: Chat History */}
       <aside className="lg:col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-[#0b101b] p-3.5 flex flex-col h-[260px] lg:h-[calc(100vh-140px)]">
         <button
           type="button"
           onClick={handleNewChat}
+          disabled={sending}
           className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md cursor-pointer"
         >
           <Plus className="w-4 h-4" />

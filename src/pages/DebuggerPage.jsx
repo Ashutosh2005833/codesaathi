@@ -77,6 +77,7 @@ export function DebuggerPage() {
   // Load code/analysis passed from Dashboard ("Reopen in Debugger")
   useEffect(() => {
     const incoming = location.state;
+    if (incoming?.screenshotResult) setActiveTab('screenshot');
     if (incoming?.code) {
       if (incoming.language && ['javascript', 'python', 'java'].includes(incoming.language)) {
         setLanguage(incoming.language);
@@ -251,6 +252,7 @@ export function DebuggerPage() {
 
   return (
     <div className="flex-1 flex flex-col">
+      <div className="workspace-notice">AI suggestions require review. Code and screenshots are sent to Gemini; remove passwords, keys and private data before analysis.</div>
       {/* Sub-header Toolbar */}
       <div className="border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-[#0b101b]/90 backdrop-blur-md">
         <div className="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -458,6 +460,8 @@ export function DebuggerPage() {
             {activeTab === 'screenshot' ? (
               <ScreenshotDebuggerPanel
                 explanationMode={explanationMode}
+                key={location.key}
+                initialResult={location.state?.screenshotResult}
                 onApplyToEditor={handleApplyFix}
               />
             ) : isAnalyzing ? (

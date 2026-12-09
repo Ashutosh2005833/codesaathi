@@ -1,11 +1,11 @@
 {
   "name": "codesaathi-ai",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "CodeSaathi AI — Modern dark-themed AI debugging and code review dashboard powered by React, Node.js, and Google Gemini API",
+  "description": "CodeSaathi AI \u2014 Modern dark-themed AI debugging and code review dashboard powered by React, Node.js, and Google Gemini API",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "concurrently -n \"API,WEB\" -c \"cyan,magenta\" \"npm run dev:server\" \"npm run dev:client\"",
@@ -15,7 +15,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:core": "node --test checks/core.test.mjs",
+    "check:source": "node scripts/check-source.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.8.0",
@@ -49,6 +51,7 @@
     "jsdom": "^26.0.0",
     "supertest": "^7.0.0",
     "tailwindcss": "^4.0.0",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "vite": "7.3.8"
   }
 }

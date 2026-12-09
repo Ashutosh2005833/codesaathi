@@ -96,3 +96,26 @@ html.light ::-webkit-scrollbar-thumb {
   background-color: rgba(99, 102, 241, 0.24) !important;
   box-shadow: inset 3px 0 0 0 #818cf8;
 }
+
+/* CodeSaathi 2.0 design system */
+:root { --brand:#4f46e5; --mint:#14b8a6; --surface:#fff; --ink:#15203b; }
+html.dark { --brand:#a5b4fc; --mint:#5eead4; --surface:#101a2d; --ink:#f1f5f9; }
+.app-shell { isolation:isolate; }
+.brand-ai { color:var(--mint); font-size:.78em; border:1px solid currentColor; padding:.12em .36em; border-radius:5px; letter-spacing:.03em; }
+.skip-link { position:absolute; left:1rem; top:-5rem; z-index:100; background:var(--surface); color:var(--ink); padding:.8rem; border-radius:8px; }
+.skip-link:focus { top:.5rem; }
+:focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
+.premium-landing { background-image:radial-gradient(circle at 85% 14%, #6366f119, transparent 35%), radial-gradient(circle at 10% 4%, #14b8a614, transparent 26%); }
+.premium-hero { min-height: min(690px, 90vh); }
+.premium-hero h1 { letter-spacing:-.055em; max-width:13ch; }
+.premium-preview { box-shadow:0 24px 80px #1e3a8a22; transform:rotate(-.6deg); }
+html.dark .premium-preview { box-shadow:0 24px 80px #0008, 0 0 0 1px #818cf820; }
+.premium-preview code { overflow-wrap:anywhere; }
+.premium-features a { transition:transform .2s, box-shadow .2s; }
+.premium-features a:hover { transform:translateY(-3px); box-shadow:0 12px 32px #6366f117; }
+.app-shell pre { overflow:auto; max-width:100%; }
+.app-shell button { touch-action:manipulation; }
+@media(max-width:640px){ .premium-hero { min-height:0; } .premium-preview { transform:none; } .premium-hero h1 { max-width:100%; } }
+@media(prefers-reduced-motion:reduce){ *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+
+.workspace-notice { font-size:12px; padding:9px 18px; text-align:center; color:var(--ink); background:#6366f10b; border-bottom:1px solid #64748b25; }

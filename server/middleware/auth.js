@@ -16,7 +16,8 @@ export function setSessionCookie(res, rawToken, config) {
 }
 
 export function clearSessionCookie(res, config) {
-  res.clearCookie(SESSION_COOKIE_NAME, getCookieOptions(config, 0));
+  const { maxAge, ...options } = getCookieOptions(config);
+  res.clearCookie(SESSION_COOKIE_NAME, options);
 }
 
 export function attachAuthUser(db) {

@@ -10,7 +10,7 @@ import { ValidationError } from '../utils/validation.js';
 
 const attachmentUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_IMAGE_BYTES },
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 6, fieldSize: 128 * 1024, parts: 8 },
 });
 
 function handleAttachmentMiddleware(req, res, next) {
@@ -106,7 +106,7 @@ export function createAssistantRouter({
         clientHistory = req.body.history;
       }
 
-      let conversationId = req.body?.conversationId ? String(req.body.conversationId) : null;
+      let conversationId = req.user && req.body?.conversationId ? String(req.body.conversationId) : null;
       let dbHistory = [];
 
       if (req.user && conversationId) {
@@ -117,8 +117,8 @@ export function createAssistantRouter({
           throw new ValidationError('Conversation not found.', 404, 'NOT_FOUND');
         }
         dbHistory = db
-          .prepare('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at ASC')
-          .all(conversationId);
+          .prepare('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 10')
+          .all(conversationId).reverse();
       }
 
       const reply = await assistantChat(

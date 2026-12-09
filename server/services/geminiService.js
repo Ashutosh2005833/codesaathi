@@ -469,6 +469,7 @@ export async function analyzeCodeWithGemini({ code, language, lineCount }, deps 
     );
   }
 
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new ServiceError('Invalid AI response format.', 502, 'GEMINI_INVALID_JSON');
   return normalizeAnalysisResult(parsed, {
     language,
     lineCount,

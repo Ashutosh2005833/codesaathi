@@ -1,140 +1,60 @@
-# CodeSaathi AI
+# CodeSaathi AI 2.0
 
-A modern, dark-themed AI debugging, security audit, and bilingual (**English + हिन्दी**) code review dashboard powered by **React**, **Node.js (Express)**, and the **Google Gemini API (`@google/genai`)**.
+Bilingual developer workspace by Ashutosh Kamat, upgraded from the supplied project. React + Vite, Express, built-in Node SQLite, Gemini. Existing debugger panels, diff, snippet save, report downloads, image follow-ups, code upload, and chat features remain in the source. The legacy debugger is available at `/classic-debugger`.
 
----
+## MacBook setup (Apple Silicon or Intel)
 
-## Features
+1. Extract this ZIP. Open the extracted **CodeSaathi-AI** folder in VS Code, then Terminal → New Terminal. Install Node.js 22.13 or newer (Node 22 LTS recommended) if necessary. On Mac with Homebrew:
 
-- **Code Editor with Line Numbers**: Powered by CodeMirror 6 with syntax highlighting, active line indicators, and real-time AI error/warning line highlighting.
-- **Multi-Language Support**: Supports **JavaScript**, **Python**, and **Java**, with realistic buggy sample snippets for instant testing.
-- **AI Error Detection & Line Highlighting**: Detects syntax, logic, runtime, security, and quality issues with clickable line references that highlight and scroll directly to the affected line in the editor.
-- **Automatic Code Correction**: Generates a complete, fixed version of the code with one-click **Apply Fix to Editor** and **Copy Fix** actions.
-- **Bilingual Explanations (English & हिन्दी)**: Every summary, root-cause explanation, issue breakdown, security finding, and test description is provided in both English and natural Hindi (Devanagari), with `EN + हिन्दी`, `English`, and `हिन्दी` view toggles.
-- **Original vs. Corrected Code Comparison**: Interactive **Split** (side-by-side) and **Unified** diff views with line numbers and `+added / -removed` stats.
-- **Security & Code Quality Analysis**: Computes security posture & quality scores (0–100), quality grade (`A`–`F`), complexity, readability/maintainability/reliability metrics, CWE-tagged security findings, and remediation steps.
-- **Automated Unit Test Generation**: Generates idiomatic unit tests (**Vitest/Jest**, **pytest**, **JUnit 5**) with structured test case breakdowns and copy/download actions.
+   ```bash
+   brew install node@22
+   export PATH="$(brew --prefix node@22)/bin:$PATH"
+   node -v
+   npm -v
+   ```
 
----
+2. Install from the included lockfile. Internet is required:
 
-## Security & Reliability Guarantees
+   ```bash
+   npm ci
+   cp .env.example .env
+   open -e .env
+   ```
 
-- **Server-Side API Key Isolation**: `GEMINI_API_KEY` is read strictly on the Node.js server (`process.env.GEMINI_API_KEY`) and is never exposed in the React client bundle or API responses.
-- **Zero Untrusted Code Execution**: All analysis and test generation is strictly static via the Gemini API. User code is never executed via `eval`, `vm`, or child processes.
-- **No Faked AI Results**: If `GEMINI_API_KEY` is missing or Gemini is unavailable, the backend returns an explicit error (`503` / `502` / `429`) rather than fabricating placeholder AI responses.
-- **Hardened Express Middleware**: Includes `helmet` headers, CORS allowlisting, JSON body size limits (`256kb`), and per-minute API rate limiting.
+3. For live AI features, get a Gemini API key at https://aistudio.google.com/apikey and paste it into the `.env` file on the `GEMINI_API_KEY=` line. The default model name is inherited from your project and was not verified against the live API; select an available text-and-image model in your AI Studio account if the model is unavailable. Never put the key in `src`, a `VITE_` variable, or GitHub. Save the file.
 
----
+4. Start both frontend and backend:
 
-## Project Structure
+   ```bash
+   npm run dev
+   ```
 
-```text
-Codesaathi/
-├── api/
-│   ├── analyze.js          # Vercel Serverless Function for POST /api/analyze
-│   └── health.js           # Vercel Serverless Function for GET /api/health
-├── server/
-│   ├── app.js              # Express app factory (security, CORS, routes, error handler)
-│   ├── config.js           # Server environment & language configuration
-│   ├── index.js            # Local Node.js server entrypoint
-│   ├── routes/analyze.js   # /api/health and /api/analyze handlers
-│   ├── services/geminiService.js  # @google/genai client, JSON schema, normalization
-│   └── utils/validation.js # Request validation & line/score clamping
-├── src/
-│   ├── components/         # React dashboard UI components
-│   ├── data/samples.js     # Preloaded JavaScript, Python & Java samples
-│   ├── services/api.js     # Frontend API client with timeout handling
-│   ├── utils/diff.js       # LCS line-by-line diff engine (Split & Unified)
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
-├── tests/
-│   ├── client/             # Diff engine & React UI tests
-│   └── server/             # Validation, Gemini service & Express API tests
-├── .env.example
-├── .gitignore
-├── package.json
-├── vercel.json
-└── vite.config.js
-```
+   Open http://localhost:5173 in a browser. Backend health: http://localhost:3001/api/health. If a port is occupied, stop the previous process (Ctrl+C in its terminal). Keep the dev terminal running. The Vite proxy assumes backend port 3001.
 
----
+5. Register an account. Login, profile, saved snippets and database do not need Gemini. AI review, screenshot analysis and chat require a working key and model. Logged-in users have saved history; guests can use AI without persistent history.
 
-## Getting Started Locally
+## Optional Google Sign-In
 
-### 1. Prerequisites
+In Google Cloud Console (https://console.cloud.google.com/), configure the OAuth consent screen and create an OAuth **Web application** client. Add `http://localhost:5173` as an authorized JavaScript origin and `http://localhost:5173/api/auth/google/callback` as an authorized redirect URI. Add your Google OAuth Client ID and secret to `.env`. If your consent screen is in testing, add your Google account as a test user. Restart the server. Google OAuth uses state, PKCE and verified email. For safety, an existing password account with the same email is not automatically merged with a new Google identity; use the original sign-in method. Account linking UI is not implemented.
 
-- **Node.js** `>= 20.0.0`
-- **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/)
+## Optional forgot password email
 
-### 2. Install Dependencies
+Set SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS and SMTP_FROM in `.env` using your email provider's SMTP credentials. For example, with Gmail SMTP (if your account supports app passwords), use `smtp.gmail.com`, port `587`, `SMTP_SECURE=false`, your Gmail address and an app password, not your main Google password. Restart the server. Forgot Password sends a one-time, 30-minute link to the account email and revokes all sessions when reset. No fake reset emails are generated when SMTP is absent.
+
+## Production build / test commands
 
 ```bash
-npm install
+npm run test:core     # dependency-free backend core checks
+npm run check:source  # local imports and JS syntax
+npm test             # original and added Vitest tests; requires npm ci
+npm run build        # Vite production bundle
+npm start            # serves built files + API on port 3001
 ```
 
-### 3. Configure Environment Variables
+For local production preview, after the build, use `APP_BASE_URL=http://localhost:3001 GOOGLE_CALLBACK_URL=http://localhost:3001/api/auth/google/callback npm start` and open http://localhost:3001. Update the Google redirect URI too if testing OAuth on that port. Do not set `NODE_ENV=production` on plain HTTP; production cookie security expects HTTPS. For real deployment set HTTPS URL, `NODE_ENV=production`, explicit origins and a persistent writable volume for SQLite. Use `TRUST_PROXY=true` only if exactly one trusted reverse proxy is in front. The inherited Vercel configuration is retained for compatibility, but `/tmp` databases in serverless functions are not durable and platform upload/time limits may be lower than the app limits; use a persistent Node host for real accounts/history. Public deployment should add authenticated AI quotas, monitoring, backups, email verification, and a security review. Local guest AI is retained; do not expose the API publicly without abuse protection.
 
-Copy `.env.example` to `.env` and add your Gemini API key:
+## Data and privacy
 
-```bash
-cp .env.example .env
-```
+SQLite is created automatically in `data/codesaathi.db`. Stop the app before copying the database or use a SQLite-safe backup. Password hashes and session/reset token hashes are stored, not plaintext passwords or raw tokens. The server sends code, chat and uploaded screenshots to Gemini; signed-in users' analysis text and conversations are retained locally. Raw screenshot bytes are not saved in history. Do not upload confidential code, personal data, or credentials. AI-generated fixes, security scores and tests are suggestions; independently inspect and run them in a trusted environment. The app does not execute submitted code or generated tests on its server.
 
-Edit `.env`:
-
-```env
-GEMINI_API_KEY=your_actual_gemini_api_key
-GEMINI_MODEL=gemini-3.5-flash-lite
-PORT=3001
-```
-
-### 4. Run Locally (Frontend + Backend)
-
-```bash
-npm run dev
-```
-
-- **Frontend (Vite + React)**: `http://localhost:5173`
-- **Backend API (Node.js + Express)**: `http://localhost:3001` (proxied automatically via `/api`)
-
-### 5. Run Unit Tests & Production Build
-
-```bash
-npm test
-npm run build
-```
-
----
-
-## Deploying to Vercel
-
-This project is preconfigured for Vercel (`vercel.json` + `api/health.js` + `api/analyze.js`):
-
-1. Push this repository to GitHub/GitLab/Bitbucket (`.env` is ignored via `.gitignore`).
-2. Import the project in **Vercel**.
-3. In **Project Settings → Environment Variables**, add:
-   - `GEMINI_API_KEY` = your Google Gemini API key
-   - *(Optional)* `GEMINI_MODEL` = `gemini-3.5-flash-lite`
-4. Deploy! Vercel builds the React SPA into `dist/` and deploys `api/*.js` as Node.js Serverless Functions.
-
----
-
-## API Reference
-
-### `GET /api/health`
-
-Returns server status, model name, supported languages, and whether `GEMINI_API_KEY` is configured on the server.
-
-### `POST /api/analyze`
-
-Request body:
-
-```json
-{
-  "language": "python",
-  "code": "def avg(nums):\n    return sum(nums) / len(nums)"
-}
-```
-
-Returns structured JSON containing `summary`, `issues`, `correctedCode`, `fixHighlights`, `securityAnalysis`, `qualityAnalysis`, and `tests`.
+See TEST-REPORT.md for verified results and limitations. `README-LEGACY.md` contains the original project documentation for reference; this README supersedes its installation and deployment guidance.

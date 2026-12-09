@@ -32,8 +32,7 @@ export function Navbar() {
 
   const handleLogout = async () => {
     setMobileOpen(false);
-    await logout().catch(() => {});
-    navigate('/');
+    try { await logout(); navigate('/'); } catch { window.alert('Logout failed. Please check your connection and retry.'); }
   };
 
   const navLinkClass = ({ isActive }) =>

@@ -7,6 +7,7 @@ describe('Express API routes', () => {
   it('GET /api/health reports status without exposing secret API key', async () => {
     const app = createApp({
       getConfig: () => ({
+        databasePath: ':memory:',
         port: 3001,
         geminiApiKey: 'super-secret-gemini-key',
         isGeminiConfigured: true,
@@ -26,6 +27,7 @@ describe('Express API routes', () => {
   it('POST /api/analyze validates inputs and returns 400 on bad requests', async () => {
     const app = createApp({
       getConfig: () => ({
+        databasePath: ':memory:',
         isGeminiConfigured: true,
         geminiApiKey: 'secret',
         geminiModel: 'gemini-2.5-flash',
@@ -48,6 +50,7 @@ describe('Express API routes', () => {
   it('POST /api/analyze returns 503 when Gemini API key is missing', async () => {
     const app = createApp({
       getConfig: () => ({
+        databasePath: ':memory:',
         isGeminiConfigured: false,
         geminiApiKey: '',
         geminiModel: 'gemini-2.5-flash',
@@ -113,6 +116,7 @@ describe('Express API routes', () => {
 
     const app = createApp({
       getConfig: () => ({
+        databasePath: ':memory:',
         isGeminiConfigured: true,
         geminiApiKey: 'test-key',
         geminiModel: 'gemini-2.5-flash',

@@ -19,7 +19,7 @@ import { BilingualBlock } from './BilingualBlock';
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
 
-export function ScreenshotDebuggerPanel({ explanationMode, onApplyToEditor }) {
+export function ScreenshotDebuggerPanel({ explanationMode, onApplyToEditor, initialResult }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [dragActive, setDragActive] = useState(false);
@@ -27,7 +27,7 @@ export function ScreenshotDebuggerPanel({ explanationMode, onApplyToEditor }) {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState(initialResult || null);
   const [copiedFixed, setCopiedFixed] = useState(false);
 
   const [followupInput, setFollowupInput] = useState('');

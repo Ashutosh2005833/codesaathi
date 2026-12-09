@@ -20,7 +20,7 @@ export function detectImageSignature(buffer) {
     buffer[0] === 0x89 &&
     buffer[1] === 0x50 &&
     buffer[2] === 0x4e &&
-    buffer[3] === 0x47
+    buffer.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
   ) {
     return 'image/png';
   }
@@ -62,6 +62,7 @@ export function validateUploadedImage(file) {
     );
   }
 
+  if (detectedMime !== (mime === 'image/jpg' ? 'image/jpeg' : mime)) throw new ValidationError('Image content does not match the declared format.');
   return {
     mimeType: detectedMime,
     base64: file.buffer.toString('base64'),
@@ -89,7 +90,8 @@ export function validateUploadedCodeFile(file) {
     throw new ValidationError('Binary files are not permitted. Please upload a valid UTF-8 source file.');
   }
 
-  const code = file.buffer.toString('utf8');
+  let code;
+  try { code = new TextDecoder('utf-8', { fatal: true }).decode(file.buffer); } catch { throw new ValidationError('Code file must contain valid UTF-8 text.'); }
   if (!code.trim()) {
     throw new ValidationError('Uploaded code file is empty.');
   }

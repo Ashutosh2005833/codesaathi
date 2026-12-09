@@ -15,12 +15,12 @@ import { validateAnalyzeRequest, ValidationError } from '../utils/validation.js'
 
 const imageUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_IMAGE_BYTES },
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 6, fieldSize: 128 * 1024, parts: 8 },
 });
 
 const codeUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_CODE_FILE_BYTES },
+  limits: { fileSize: MAX_CODE_FILE_BYTES, files: 1, fields: 2, parts: 3 },
 });
 
 function handleUploadMiddleware(middleware) {

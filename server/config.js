@@ -47,6 +47,7 @@ export function getServerConfig() {
   const rawApiKey = process.env.GEMINI_API_KEY || '';
   const apiKey = rawApiKey.trim();
   const isVercel = Boolean(process.env.VERCEL);
+  const appBaseUrl = (process.env.APP_BASE_URL || 'http://localhost:5173').trim().replace(/\/+$/, '');
 
   const defaultDbPath = isVercel
     ? '/tmp/codesaathi.db'
@@ -61,7 +62,8 @@ export function getServerConfig() {
   return {
     port: Number(process.env.PORT) || 3001,
     nodeEnv: process.env.NODE_ENV || 'development',
-    appBaseUrl: (process.env.APP_BASE_URL || 'http://localhost:5173').trim().replace(/\/+$/, ''),
+    appBaseUrl,
+    trustProxy: process.env.TRUST_PROXY === 'true',
     geminiApiKey: apiKey,
     isGeminiConfigured: Boolean(apiKey && apiKey !== 'your_gemini_api_key_here'),
     geminiModel: (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim(),
@@ -76,7 +78,7 @@ export function getServerConfig() {
     googleClientId,
     googleClientSecret,
     googleCallbackUrl: (
-      process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5173/api/auth/google/callback'
+      process.env.GOOGLE_CALLBACK_URL || `${appBaseUrl}/api/auth/google/callback`
     ).trim(),
     isGoogleOAuthConfigured: Boolean(googleClientId && googleClientSecret),
     smtp: {

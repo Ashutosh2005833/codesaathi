@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Bookmark,
@@ -33,7 +33,9 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [activeTab, setActiveTab] = useState('history');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'profile' ? 'profile' : 'history');
+  useEffect(() => { if (searchParams.get('tab') === 'profile') setActiveTab('profile'); }, [searchParams]);
 
   const [fullName, setFullName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -78,7 +80,7 @@ export function DashboardPage() {
   const handleOpenHistory = async (id) => {
     try {
       const item = await fetchHistoryItem(id);
-      navigate('/debugger', {
+      navigate(item.mode === 'image' ? '/debugger?tab=screenshot' : '/debugger', {
         state: {
           code: item.sourceCode,
           language: ['javascript', 'python', 'java'].includes(item.language)
@@ -86,6 +88,7 @@ export function DashboardPage() {
             : 'javascript',
           title: item.title,
           analysisResult: item.mode === 'code' ? item.result : null,
+          screenshotResult: item.mode === 'image' ? item.result : null,
         },
       });
     } catch (err) {

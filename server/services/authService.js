@@ -158,7 +158,7 @@ export function registerUser(db, { fullName, email, password, confirmPassword, u
 
 export function loginUser(db, { email, password, userAgent = '' }) {
   const cleanEmail = validateEmail(email);
-  if (typeof password !== 'string' || !password) {
+  if (typeof password !== 'string' || !password || password.length > 128) {
     throw new ValidationError('Password is required.');
   }
 
@@ -191,9 +191,12 @@ export function upsertGoogleUser(db, { googleId, email, fullName, avatarUrl, use
   const cleanName = String(fullName || cleanEmail.split('@')[0]).trim().slice(0, 80);
   const now = new Date().toISOString();
 
-  let userRow = db
-    .prepare('SELECT * FROM users WHERE google_id = ? OR email = ?')
-    .get(googleId, cleanEmail);
+  let userRow = db.prepare('SELECT * FROM users WHERE google_id = ?').get(googleId);
+  const emailOwner = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+  // Do not silently merge a Google identity into an existing password account.
+  if (emailOwner && (!userRow || userRow.id !== emailOwner.id)) {
+    throw new AuthError('An account already uses this email. Sign in with its existing method.', 409, 'ACCOUNT_LINK_REQUIRED');
+  }
 
   if (!userRow) {
     const id = crypto.randomUUID();
@@ -265,13 +268,15 @@ export function resetPasswordWithToken(db, { token, password, confirmPassword })
   const now = new Date().toISOString();
   const newHash = hashPassword(password);
 
-  db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(
-    newHash,
-    now,
-    row.user_id
-  );
-  db.prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ?').run(now, row.id);
-  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(row.user_id);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const changed = db.prepare('UPDATE password_reset_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL').run(now, row.id);
+    if (!changed.changes) throw new AuthError('Reset link already used.', 400, 'INVALID_RESET_TOKEN');
+    db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(newHash, now, row.user_id);
+    db.prepare('UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL').run(now, row.user_id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(row.user_id);
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
 
   return true;
 }

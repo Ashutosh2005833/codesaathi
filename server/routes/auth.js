@@ -16,6 +16,7 @@ import { clearSessionCookie, setSessionCookie } from '../middleware/auth.js';
 import { ValidationError } from '../utils/validation.js';
 
 const OAUTH_STATE_COOKIE = 'codesaathi_oauth_state';
+const OAUTH_PKCE_COOKIE = 'codesaathi_oauth_pkce';
 
 export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetchImpl = fetch }) {
   const router = Router();
@@ -150,6 +151,9 @@ export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetc
     }
 
     const state = crypto.randomBytes(24).toString('hex');
+    const verifier = crypto.randomBytes(32).toString('base64url');
+    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+    res.cookie(OAUTH_PKCE_COOKIE, verifier, {httpOnly:true,sameSite:'lax',secure:config.nodeEnv==='production',path:'/',maxAge:10*60*1000});
     res.cookie(OAUTH_STATE_COOKIE, state, {
       httpOnly: true,
       sameSite: 'lax',
@@ -164,6 +168,8 @@ export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetc
       response_type: 'code',
       scope: 'openid email profile',
       state,
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
       access_type: 'online',
       prompt: 'select_account',
     });
@@ -182,19 +188,22 @@ export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetc
 
     const { code, state, error } = req.query;
     const expectedState = req.cookies?.[OAUTH_STATE_COOKIE];
+    const verifier = req.cookies?.[OAUTH_PKCE_COOKIE];
     res.clearCookie(OAUTH_STATE_COOKIE, { path: '/' });
+    res.clearCookie(OAUTH_PKCE_COOKIE, { path: '/' });
 
     if (error) {
       return failRedirect('Google sign-in was cancelled or denied.');
     }
 
-    if (!code || !state || !expectedState || state !== expectedState) {
+    if (typeof code !== 'string' || typeof state !== 'string' || !expectedState || !verifier || state !== expectedState) {
       return failRedirect('Invalid OAuth state parameter. Please try signing in again.');
     }
 
     try {
       const tokenRes = await fetchImpl('https://oauth2.googleapis.com/token', {
         method: 'POST',
+        signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
           code: String(code),
@@ -202,6 +211,7 @@ export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetc
           client_secret: config.googleClientSecret,
           redirect_uri: config.googleCallbackUrl,
           grant_type: 'authorization_code',
+          code_verifier: verifier,
         }),
       });
 
@@ -212,10 +222,11 @@ export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetc
 
       const profileRes = await fetchImpl('https://openidconnect.googleapis.com/v1/userinfo', {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        signal: AbortSignal.timeout(15000),
       });
 
       const profile = await profileRes.json().catch(() => null);
-      if (!profileRes.ok || !profile?.sub || !profile?.email) {
+      if (!profileRes.ok || !profile?.sub || !profile?.email || profile.email_verified !== true) {
         return failRedirect('Unable to retrieve Google profile email.');
       }
 
@@ -229,7 +240,8 @@ export function createAuthRouter({ db, getConfig = getServerConfig, mailer, fetc
 
       setSessionCookie(res, session.rawToken, config);
       return res.redirect(`${config.appBaseUrl}/dashboard`);
-    } catch {
+    } catch (err) {
+      if (err instanceof AuthError) return failRedirect(err.message);
       return failRedirect('Google sign-in failed unexpectedly. Please try again.');
     }
   });

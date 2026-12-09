@@ -215,6 +215,7 @@ ${userPrompt ? `\nUser context/question: ${String(userPrompt).slice(0, 600)}` : 
     throw new ServiceError('Gemini returned malformed JSON for image analysis.', 502, 'GEMINI_INVALID_JSON');
   }
 
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new ServiceError('Invalid AI response format.', 502, 'GEMINI_INVALID_JSON');
   return {
     model,
     analyzedAt: new Date().toISOString(),
@@ -261,7 +262,7 @@ ${userPrompt ? `\nUser context/question: ${String(userPrompt).slice(0, 600)}` : 
           },
         }))
       : [],
-    correctedCode: stripFences(parsed.correctedCode || ''),
+    correctedCode: stripFences(parsed.extractedCode || '').trim() ? stripFences(parsed.correctedCode || '') : '',
   };
 }
 
@@ -334,6 +335,7 @@ ${String(message || '').slice(0, 6000)}`;
     throw new ServiceError('Gemini returned malformed JSON in assistant response.', 502, 'GEMINI_INVALID_JSON');
   }
 
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new ServiceError('Invalid AI response format.', 502, 'GEMINI_INVALID_JSON');
   return {
     model,
     english: parsed.english || '',

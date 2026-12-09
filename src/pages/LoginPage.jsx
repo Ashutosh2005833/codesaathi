@@ -16,7 +16,8 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(searchParams.get('oauthError') || '');
 
-  const redirectTarget = location.state?.from || '/dashboard';
+  const candidate = location.state?.from;
+  const redirectTarget = typeof candidate === 'string' && candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : '/dashboard';
 
   const handleSubmit = async (e) => {
     e.preventDefault();

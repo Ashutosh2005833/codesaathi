@@ -20,11 +20,11 @@ const distDir = path.resolve(__dirname, '..', 'dist');
 
 export function createApp(deps = {}) {
   const app = express();
-  const getConfig = deps.getConfig || getServerConfig;
+  const getConfig = () => { const base = getServerConfig(); const overrides = deps.getConfig?.() || {}; return { ...base, ...overrides, smtp: { ...base.smtp, ...overrides.smtp } }; };
   const config = getConfig();
   const db = deps.db || createDatabase(config.databasePath);
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.trustProxy ? 1 : false);
 
   app.use(
     helmet({
@@ -37,9 +37,9 @@ export function createApp(deps = {}) {
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
         if (
-          config.allowedOrigins.length === 0 ||
           config.allowedOrigins.includes(origin) ||
-          /^https?:\/\/localhost(:\d+)?$/.test(origin)
+          origin === config.appBaseUrl ||
+          (config.nodeEnv !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
         ) {
           return callback(null, true);
         }
@@ -50,6 +50,14 @@ export function createApp(deps = {}) {
     })
   );
 
+  // Reject cross-site writes even when a browser can send a simple form POST.
+  app.use('/api', (req, res, next) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('sec-fetch-site') === 'cross-site') {
+      return res.status(403).json({error:{code:'CROSS_SITE_REQUEST',message:'Cross-site request rejected.'}});
+    }
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(cookieParser());
   app.use(express.json({ limit: '512kb' }));
   app.use(attachAuthUser(db));
@@ -114,6 +122,7 @@ export function createApp(deps = {}) {
 
   // Global error handler — never leak internal stack traces or secrets
   app.use((err, _req, res, _next) => {
+    if (err?.type === 'entity.too.large') return res.status(413).json({error:{code:'PAYLOAD_TOO_LARGE',message:'Request body is too large.'}});
     if (err?.type === 'entity.parse.failed') {
       return res.status(400).json({
         error: {
