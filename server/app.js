@@ -1,12 +1,18 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getServerConfig } from './config.js';
+import { createDatabase } from './db.js';
+import { attachAuthUser } from './middleware/auth.js';
 import { createApiRouter } from './routes/analyze.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createUserRouter } from './routes/user.js';
+import { createAssistantRouter } from './routes/assistant.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,7 +20,9 @@ const distDir = path.resolve(__dirname, '..', 'dist');
 
 export function createApp(deps = {}) {
   const app = express();
-  const config = (deps.getConfig || getServerConfig)();
+  const getConfig = deps.getConfig || getServerConfig;
+  const config = getConfig();
+  const db = deps.db || createDatabase(config.databasePath);
 
   app.set('trust proxy', 1);
 
@@ -37,27 +45,54 @@ export function createApp(deps = {}) {
         }
         return callback(new Error('Origin not allowed by CORS'));
       },
-      methods: ['GET', 'POST', 'OPTIONS'],
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     })
   );
 
-  app.use(express.json({ limit: '256kb' }));
+  app.use(cookieParser());
+  app.use(express.json({ limit: '512kb' }));
+  app.use(attachAuthUser(db));
 
-  const limiter = rateLimit({
+  const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: deps.rateLimitMax ?? 30,
+    max: deps.rateLimitMax ?? 45,
     standardHeaders: true,
     legacyHeaders: false,
     message: {
       error: {
         code: 'RATE_LIMIT_EXCEEDED',
-        message: 'Too many requests. Please wait a minute before analyzing again.',
+        message: 'Too many requests. Please wait a minute before trying again.',
       },
     },
   });
 
-  app.use('/api', limiter);
-  app.use('/api', createApiRouter(deps));
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: deps.authRateLimitMax ?? 50,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: {
+        code: 'AUTH_RATE_LIMIT',
+        message: 'Too many authentication attempts. Please try again later.',
+      },
+    },
+  });
+
+  app.use('/api', apiLimiter);
+  app.use('/api/auth', authLimiter, createAuthRouter({ db, getConfig, mailer: deps.mailer, fetchImpl: deps.fetchImpl }));
+  app.use('/api/user', createUserRouter({ db }));
+  app.use(
+    '/api/assistant',
+    createAssistantRouter({
+      db,
+      getConfig,
+      assistantChat: deps.assistantChat,
+      aiClient: deps.aiClient,
+    })
+  );
+  app.use('/api', createApiRouter({ ...deps, db, getConfig }));
 
   app.use('/api/*', (_req, res) => {
     res.status(404).json({

@@ -19,6 +19,12 @@ coverage/
 # Vercel
 .vercel
 
+# Database files
+data/
+*.db
+*.sqlite
+*.sqlite3
+
 # Logs & OS files
 logs/
 *.log

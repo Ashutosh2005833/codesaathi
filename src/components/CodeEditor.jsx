@@ -1,13 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 import { EditorState, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter } from '@codemirror/view';
+import {
+  Decoration,
+  EditorView,
+  keymap,
+  lineNumbers,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+} from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { bracketMatching, indentOnInput } from '@codemirror/language';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { java } from '@codemirror/lang-java';
-import { FileCode2, RotateCcw, Trash2 } from 'lucide-react';
+import { BookmarkPlus, FileCode2, FileUp, ImagePlus, RotateCcw, Trash2 } from 'lucide-react';
 import { LANGUAGE_OPTIONS } from '../data/samples';
 
 const setHighlightsEffect = StateEffect.define();
@@ -80,20 +87,25 @@ export function CodeEditor({
   code,
   onChange,
   language,
+  fileName = '',
   issues = [],
   focusedLine = null,
   onLoadSample,
   onClear,
+  onUploadCodeFile,
+  onOpenImageDebugger,
+  onSaveSnippet,
 }) {
   const containerRef = useRef(null);
   const viewRef = useRef(null);
+  const codeFileInputRef = useRef(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
   const langMeta = LANGUAGE_OPTIONS.find((l) => l.id === language) || LANGUAGE_OPTIONS[0];
+  const displayFileName = fileName || `main.${langMeta.fileExt}`;
   const lineCount = code ? code.split(/\r?\n/).length : 1;
 
-  // Initialize or recreate editor when language changes
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -131,8 +143,6 @@ export function CodeEditor({
     });
 
     viewRef.current = view;
-
-    // Apply initial highlights if issues already exist
     view.dispatch({
       effects: setHighlightsEffect.of({ issues, focusedLine }),
     });
@@ -141,11 +151,9 @@ export function CodeEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // Recreate when language changes so syntax parser updates cleanly
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
 
-  // Sync external code changes (e.g., Apply Fix or Load Sample)
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -157,7 +165,6 @@ export function CodeEditor({
     }
   }, [code]);
 
-  // Sync AI error highlights & scroll focused line into view
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -177,23 +184,31 @@ export function CodeEditor({
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
 
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file && onUploadCodeFile) {
+      onUploadCodeFile(file);
+    }
+    e.target.value = '';
+  };
+
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-800/90 bg-[#0b101b] overflow-hidden shadow-xl h-[540px] lg:h-[calc(100vh-148px)] min-h-[460px]">
+    <section className="flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-[#0b101b] overflow-hidden shadow-xl h-[540px] lg:h-[calc(100vh-200px)] min-h-[460px]">
       {/* Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-[#0f1623] px-3.5 py-2.5">
         <div className="flex items-center gap-2.5">
           <FileCode2 className="w-4 h-4 text-indigo-400" />
           <span className="text-xs font-semibold text-slate-200 font-mono">
-            main.{langMeta.fileExt}
+            {displayFileName}
           </span>
           <span className="text-[11px] text-slate-500 font-mono">
             {lineCount} lines • {code.length} chars
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {issues.length > 0 && (
-            <div className="hidden sm:flex items-center gap-1.5 mr-1">
+            <div className="hidden xl:flex items-center gap-1.5 mr-1">
               {errorCount > 0 && (
                 <span className="rounded-md bg-red-500/15 border border-red-500/30 px-2 py-0.5 text-[11px] font-medium text-red-300">
                   {errorCount} {errorCount === 1 ? 'error' : 'errors'}
@@ -207,23 +222,68 @@ export function CodeEditor({
             </div>
           )}
 
+          {onUploadCodeFile && (
+            <>
+              <input
+                ref={codeFileInputRef}
+                type="file"
+                accept=".java,.py,.js,.jsx"
+                onChange={handleFileChange}
+                className="hidden"
+                aria-label="Upload code file"
+              />
+              <button
+                type="button"
+                onClick={() => codeFileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/35 bg-indigo-500/15 hover:bg-indigo-500/25 px-2.5 py-1 text-xs font-medium text-indigo-300 transition-colors cursor-pointer"
+                title="Upload .java, .py, .js, or .jsx file"
+              >
+                <FileUp className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Upload File</span>
+              </button>
+            </>
+          )}
+
+          {onOpenImageDebugger && (
+            <button
+              type="button"
+              onClick={onOpenImageDebugger}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/15 hover:bg-cyan-500/25 px-2.5 py-1 text-xs font-medium text-cyan-300 transition-colors cursor-pointer"
+              title="Debug a screenshot or handwritten code image"
+            >
+              <ImagePlus className="w-3.5 h-3.5" />
+              <span>Upload Image</span>
+            </button>
+          )}
+
+          {onSaveSnippet && (
+            <button
+              type="button"
+              onClick={onSaveSnippet}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+              title="Save code snippet to dashboard"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Save</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onLoadSample}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-800/60 hover:bg-slate-700/70 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Sample
+            <span className="hidden sm:inline">Sample</span>
           </button>
 
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 hover:border-slate-700 bg-transparent hover:bg-slate-800/60 px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 hover:border-slate-700 bg-transparent hover:bg-slate-800/60 px-2 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
             title="Clear editor"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Clear
           </button>
         </div>
       </div>

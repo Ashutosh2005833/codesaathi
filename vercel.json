@@ -10,7 +10,7 @@
     }
   ],
   "functions": {
-    "api/*.js": {
+    "api/[...all].js": {
       "maxDuration": 60
     }
   }
